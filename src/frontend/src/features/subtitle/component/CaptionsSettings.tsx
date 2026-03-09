@@ -10,14 +10,14 @@ import {
 } from '@/stores/accessibility'
 
 export const CaptionsSettings = () => {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation('settings', { keyPrefix: 'accessibility.captions' })
   const snap = useSnapshot(accessibilityStore)
 
   const captionTextSizeItems = useMemo(
     () =>
       CAPTION_TEXT_SIZE_OPTIONS.map((size) => ({
         value: size,
-        label: t(`accessibility.captions.textSize.options.${size}`),
+        label: t(`textSize.options.${size}`),
       })),
     [t]
   )
@@ -30,11 +30,11 @@ export const CaptionsSettings = () => {
           marginBottom: '0.5rem',
         })}
       >
-        {t('accessibility.captions.heading')}
+        {t('heading')}
       </H>
       <Field
         type="select"
-        label={t('accessibility.captions.textSize.label')}
+        label={t('textSize.label')}
         items={captionTextSizeItems}
         selectedKey={snap.captionTextSize}
         onSelectionChange={(key) => {
