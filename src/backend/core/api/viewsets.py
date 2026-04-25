@@ -851,6 +851,7 @@ class RecordingViewSet(
         return (
             super()
             .get_queryset()
+            .select_related("room")
             .filter(Q(accesses__user=user) | Q(accesses__team__in=user.get_teams()))
         )
 

@@ -205,3 +205,39 @@ def test_api_recordings_list_ordering_default():
     # Check that results are sorted by descending "updated_at" as expected
     for i in range(4):
         assert operator.ge(results[i]["updated_at"], results[i + 1]["updated_at"])
+
+
+def test_api_recordings_list_query_count_does_not_grow_with_size():
+    """
+    Regression test: listing recordings must not run a query per recording
+    for the related room. Compares query count for N=5 vs N=20.
+    """
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    user_small = factories.UserFactory()
+    factories.RecordingFactory.create_batch(5, users=[user_small])
+
+    user_large = factories.UserFactory()
+    factories.RecordingFactory.create_batch(20, users=[user_large])
+
+    client_small = APIClient()
+    client_small.force_login(user_small)
+    client_small.get("/api/v1.0/recordings/")  # warm caches
+    with CaptureQueriesContext(connection) as ctx_small:
+        response_small = client_small.get("/api/v1.0/recordings/")
+    assert response_small.status_code == 200
+
+    client_large = APIClient()
+    client_large.force_login(user_large)
+    client_large.get("/api/v1.0/recordings/")  # warm caches
+    with CaptureQueriesContext(connection) as ctx_large:
+        response_large = client_large.get("/api/v1.0/recordings/")
+    assert response_large.status_code == 200
+
+    # Without select_related("room"), the difference would be ~15 (one query per
+    # extra recording). Allow a tiny slack for any unrelated per-page overhead.
+    assert len(ctx_large.captured_queries) - len(ctx_small.captured_queries) <= 2, (
+        f"Query count grows with the number of recordings: "
+        f"{len(ctx_small.captured_queries)} vs {len(ctx_large.captured_queries)}"
+    )
