@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -94,9 +94,13 @@ class MetadataEvent:
 
     def serialize(self) -> dict:
         """Return a JSON-serializable dictionary representation of the event."""
-        data = asdict(self)
-        data["timestamp"] = self.timestamp.isoformat()
-        return data
+        # asdict() deep-copies the timestamp, then that copy is discarded.
+        return {
+            "participant_id": self.participant_id,
+            "type": self.type,
+            "timestamp": self.timestamp.isoformat(),
+            "data": self.data,
+        }
 
 
 class VADAgent(Agent):
