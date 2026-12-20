@@ -3,6 +3,7 @@ Unit tests for the Recording model
 """
 
 from django.core.exceptions import ValidationError
+from django.db import connection, transaction
 
 import pytest
 
@@ -218,6 +219,26 @@ def test_models_recording_worker_id_very_long():
     too_long_id = "w" * 256
     with pytest.raises(ValidationError):
         RecordingFactory(worker_id=too_long_id)
+
+
+def test_models_recording_worker_id_indexed():
+    """The worker ID is the lookup key of the egress webhooks: it should be indexed."""
+    assert Recording._meta.get_field("worker_id").db_index is True
+
+
+def test_models_recording_worker_id_lookup_uses_index():
+    """A lookup by worker ID, as the egress webhooks do, should use the index."""
+
+    recording = RecordingFactory(worker_id="worker-123")
+
+    # On the tiny test table the planner would rather scan it: leave it no choice.
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SET LOCAL enable_seqscan = off")
+        plan = Recording.objects.filter(worker_id=recording.worker_id).explain()
+
+    # db_index creates two indexes on the column, either of them can serve the lookup.
+    assert "Index Scan using meet_recording_worker_id_cfd3ed88" in plan
 
 
 # Test key property method

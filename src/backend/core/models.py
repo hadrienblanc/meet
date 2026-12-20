@@ -743,6 +743,7 @@ class Recording(BaseModel):
         max_length=255,
         null=True,
         blank=True,
+        db_index=True,
         verbose_name=_("Worker ID"),
         help_text=_(
             "Enter an identifier for the worker recording."
